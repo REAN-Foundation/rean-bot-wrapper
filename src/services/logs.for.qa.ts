@@ -29,31 +29,38 @@ export class LogsQAService {
     // Logs the exchange to ClickUp without making the caller wait for it.
     // The DB snapshot is started immediately, so a follow-up message from the user
     // cannot be mistaken for the one this response answered.
+    // Never throws: callers don't await it, so errors are handled here.
+    // The try/catch covers synchronous throws (e.g. getClientName() with no client set);
+    // the .catch() handlers cover errors inside the async work.
     logMessagesInBackground(response_format): void {
-        const queueKey = `${this.EnvironmentProviderService.getClientName()}:${response_format.sessionId}`;
+        try {
+            const queueKey = `${this.EnvironmentProviderService.getClientName()}:${response_format.sessionId}`;
 
-        // Attach the catch now: if this rejects while an earlier job is still running,
-        // an unattached rejection would be reported as unhandled.
-        const logData = this.collectLogData(response_format).catch(error => {
-            console.log("[LogsQA] Failed to read data for ClickUp logging", error);
-            return null;
-        });
-
-        const previous = LogsQAService.pendingLogs.get(queueKey) ?? Promise.resolve();
-        const job: Promise<void> = previous
-            .then(async () => {
-                const data = await logData;
-                if (data) {
-                    await this.postToClickUp(data);
-                }
-            })
-            .catch(error => console.log("[LogsQA] ClickUp logging failed", error))
-            .finally(() => {
-                if (LogsQAService.pendingLogs.get(queueKey) === job) {
-                    LogsQAService.pendingLogs.delete(queueKey);
-                }
+            // Attach the catch now: if this rejects while an earlier job is still running,
+            // an unattached rejection would be reported as unhandled.
+            const logData = this.collectLogData(response_format).catch(error => {
+                console.log("[LogsQA] Failed to read data for ClickUp logging", error);
+                return null;
             });
-        LogsQAService.pendingLogs.set(queueKey, job);
+
+            const previous = LogsQAService.pendingLogs.get(queueKey) ?? Promise.resolve();
+            const job: Promise<void> = previous
+                .then(async () => {
+                    const data = await logData;
+                    if (data) {
+                        await this.postToClickUp(data);
+                    }
+                })
+                .catch(error => console.log("[LogsQA] ClickUp logging failed", error))
+                .finally(() => {
+                    if (LogsQAService.pendingLogs.get(queueKey) === job) {
+                        LogsQAService.pendingLogs.delete(queueKey);
+                    }
+                });
+            LogsQAService.pendingLogs.set(queueKey, job);
+        } catch (error) {
+            console.log("[LogsQA] Could not start ClickUp logging", error);
+        }
     }
 
     // Awaitable version: logs the exchange and resolves once ClickUp is updated.
