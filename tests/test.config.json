@@ -12,7 +12,7 @@
         "Model": "Xenova/all-MiniLM-L6-v2"
     },
     "LLM": {
-        "Model": "gpt-5-mini"
+        "Model": "gpt-5.4-mini"
     },
     "Evaluation": {
         "Method": "LLM"

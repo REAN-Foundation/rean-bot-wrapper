@@ -91,7 +91,7 @@ Analyze and provide your routing decision.
             throw new Error("OpenAI or Azure OpenAI API key not found. Set OpenAiApiKey in tenant secrets or OPENAI_API_KEY in .env.");
         }
         return new ChatOpenAI({
-            modelName    : "gpt-5-mini",
+            modelName    : "gpt-5.4-mini",
             openAIApiKey : apiKey
         });
     }
