@@ -93,16 +93,16 @@ export class OpenAIResponseService {
                     "total_fibre_intake":
                     "summary":
                 }. In the json, attach a summary of the nutritional report.`, }],
-                model             : "gpt-3.5-turbo",
+                model             : "gpt-5.4-mini",
                 temperature       : 0,
-                max_tokens        : 1000,
+                max_completion_tokens : 1000,
                 top_p             : 1.0,
                 frequency_penalty : 0.0,
                 presence_penalty  : 0.0,
             };
         } else if (key === "REMINDERS") {
             prompt = {
-                model    : "gpt-3.5-turbo",
+                model    : "gpt-5.4-mini",
                 messages : [{ role    : 'user', content : `${message} Provide the reminders details in json. Do not give older year date. The json format should be:
                 { "TaskName":
                   "TaskType": "medication" or "exercise" or "appointment" or "other"
@@ -112,7 +112,7 @@ export class OpenAIResponseService {
                   "MedicineName": NA, if not available
                 } If you are unable to find any information, fill the JSON value with 'NA'. Please do not assume other information.`, }],
                 temperature       : 0,
-                max_tokens        : 1000,
+                max_completion_tokens : 1000,
                 top_p             : 1.0,
                 frequency_penalty : 0.0,
                 presence_penalty  : 0.0,
@@ -122,11 +122,11 @@ export class OpenAIResponseService {
             //Do not give past dates and convert it into date time javascript format.
         } else if (key === "REMINDERS_ASK_TIME") {
             prompt = {
-                model    : "gpt-3.5-turbo",
+                model    : "gpt-5.4-mini",
                 messages : [{ role    : 'user', content : `${message} Provide date time into iso format in json. The json format should be:
                 { DateTime: }`, }],
                 temperature       : 0,
-                max_tokens        : 1000,
+                max_completion_tokens : 1000,
                 top_p             : 1.0,
                 frequency_penalty : 0.0,
                 presence_penalty  : 0.0,

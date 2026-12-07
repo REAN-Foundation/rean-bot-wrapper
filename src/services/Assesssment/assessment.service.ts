@@ -187,7 +187,7 @@ export class AssessmentService {
                             `
                     );
                     
-                    const model = new ChatOpenAI({ temperature: 0, modelName: "gpt-4o-mini" });
+                    const model = new ChatOpenAI({ temperature: 0, modelName: "gpt-5.4-mini" });
                     const chain = promptTemplate.pipe(model);
 
                     const result = await chain.invoke({

@@ -108,7 +108,7 @@ export class ConfigurationManager {
     };
 
     public static LlmModel = (): string => {
-        return ConfigurationManager.config().LLM?.Model || 'gpt-5-mini';
+        return ConfigurationManager.config().LLM?.Model || 'gpt-5.4-mini';
     };
 
     public static LlmApiKey = (): string => {

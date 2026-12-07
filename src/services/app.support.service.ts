@@ -76,7 +76,7 @@ export class platformMessageService implements platformServiceInterface{
         if (qaService) {
             if (reaponse_message.name !== "ReanCare") {
                 console.log("Providing QA service through clickUp");
-                this.logsQAService.logMesssages(reaponse_message);
+                this.logsQAService.logMessagesInBackground(reaponse_message);
             }
         }
         return reaponse_message;
