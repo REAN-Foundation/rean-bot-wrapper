@@ -96,7 +96,7 @@ export class DecisionRouter {
         }
         return new ChatOpenAI({
             temperature  : 0,
-            modelName    : "gpt-3.5-turbo",
+            modelName    : "gpt-5.4-mini",
             openAIApiKey : apiKey
         });
     }

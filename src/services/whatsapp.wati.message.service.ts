@@ -90,7 +90,7 @@ export class WhatsappWatiMessageService implements platformServiceInterface{
                 if (qaService){
                     if (response_format.name !== "ReanCare") {
                         Logger.instance().log("Providing QA service through clickUp");
-                        await this.logsQAService.logMesssages(response_format);
+                        this.logsQAService.logMessagesInBackground(response_format);
                     }
                 }
                 return watiResp;

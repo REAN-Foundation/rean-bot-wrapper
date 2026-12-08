@@ -106,7 +106,7 @@ export class WhatsappMetaMessageService extends CommonWhatsappService {
                         if (qaService) {
                             if (response_format.name !== "ReanCare") {
                                 console.log("Providing QA service through clickUp");
-                                await this.logsQAService.logMesssages(response_format);
+                                this.logsQAService.logMessagesInBackground(response_format);
                             }
                         }
                         const chatMessageRepository = (await this.entityManagerProvider.getEntityManager(this.clientEnvironmentProviderService)).getRepository(ChatMessage);
