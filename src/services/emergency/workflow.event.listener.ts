@@ -81,7 +81,9 @@ export class WorkflowEventListener {
                 else if (message.messageBody.toLowerCase() === "no, not now")
                 {
                     const response_format: Iresponse = commonResponseMessageFormat();
-                    response_format.messageText = "ALERT VoICE is a Voluntary Community First Responders Network that extends support on a best effort basis. Thank you.";
+                    const clientName = await this.environmentProviderService.getClientEnvironmentVariable("Name");
+                    const messageString = clientName?.startsWith("ALERT") ? 'ALERT VoICE' : 'HERA Bot';
+                    response_format.messageText = `${messageString} is a Voluntary Community First Responders Network that extends support on a best effort basis. Thank you.`;
                     response_format.message_type = "text";
                     response_format.platform = message.platform;
                     const payload = null;
