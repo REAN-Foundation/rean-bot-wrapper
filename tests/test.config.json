@@ -32,7 +32,14 @@
         "uat": {
             "Clients": {
                 "alert": "ALERTAID_UAT",
-                "nims": "NIMS"
+                "hei": "HEI_WORKFLOW",
+                "nims": "NIMS",
+                "sowchan": "SOWCHAN_UAT",
+                "loveMatters": "LOVE_MATTERS",
+                "prayas": "PRAYAS",
+                "ulagos": "ULAGOS",
+                "gghnHivtb": "GGHN_HIVTB",
+                "sphsd": "SPHSD"
             }
         },
         "production": {
