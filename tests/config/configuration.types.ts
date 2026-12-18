@@ -1,6 +1,7 @@
 export type FileStorageProvider = 'AWS-S3' | 'Local';
 export type DataFormat = 'CSV' | 'JSON' | 'XLSX';
 export type ReportRetentionPolicy = 'Daily' | 'OnlyLatest';
+export type TestDataRetentionPolicy = 'Retain' | 'Delete';
 export type EvaluationMethod = 'SemanticSimilarity' | 'LLM';
 
 ///////////////////////////////////////////////////////////////////////////////////////////
@@ -38,6 +39,10 @@ export interface ReportRetentionConfig {
     RetentionDays: number;
 }
 
+export interface TestDataRetentionConfig {
+    Policy: TestDataRetentionPolicy;
+}
+
 export interface EnvironmentConfig {
     Clients: Record<string, string>;
 }
@@ -57,6 +62,7 @@ export interface TestConfigurations {
     Evaluation       : EvaluationConfig;
     Reports          : ReportsConfig;
     ReportRetention  : ReportRetentionConfig;
+    TestDataRetention?: TestDataRetentionConfig;
     Environments     : Record<string, EnvironmentConfig>;
     DataSources      : DataSourceConfig[];
 }

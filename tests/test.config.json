@@ -25,18 +25,14 @@
         "Policy": "Daily",
         "RetentionDays": 7
     },
+    "TestDataRetention": {
+        "Policy": "Retain"
+    },
     "Environments": {
         "uat": {
             "Clients": {
                 "alert": "ALERTAID_UAT",
-                "hei": "HEI_WORKFLOW",
-                "nims": "NIMS",
-                "sowchan": "SOWCHAN_UAT",
-                "loveMatters": "LOVE_MATTERS",
-                "prayas": "PRAYAS",
-                "ulagos": "ULAGOS",
-                "gghnHivtb": "GGHN_HIVTB",
-                "sphsd": "SPHSD"
+                "nims": "NIMS"
             }
         },
         "production": {

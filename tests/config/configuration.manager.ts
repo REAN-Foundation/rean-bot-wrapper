@@ -8,6 +8,7 @@ import {
     ReportRetentionPolicy,
     TemporaryFoldersConfig,
     TestConfigurations,
+    TestDataRetentionPolicy,
 } from './configuration.types';
 
 ////////////////////////////////////////////////////////////////////////////
@@ -19,6 +20,8 @@ const requiredEnv = (name: string): string => {
     }
     return value;
 };
+
+const TEST_DATA_RETENTION_POLICIES: TestDataRetentionPolicy[] = ['Retain', 'Delete'];
 
 export class ConfigurationManager {
 
@@ -55,6 +58,7 @@ export class ConfigurationManager {
         ConfigurationManager.HtmlReportTemporaryFolder();
         ConfigurationManager.ReportsTemporaryFolder();
         ConfigurationManager.TestDataSources();
+        ConfigurationManager.TestDataRetentionPolicy();
     };
 
     public static TestEnv = (): string => {
@@ -153,6 +157,18 @@ export class ConfigurationManager {
 
     public static ReportRetentionPolicy = (): ReportRetentionPolicy | undefined => {
         return ConfigurationManager.config().ReportRetention.Policy;
+    };
+
+    public static TestDataRetentionPolicy = (): TestDataRetentionPolicy => {
+        const value = process.env.TEST_DATA_RETENTION?.trim()
+            || ConfigurationManager.config().TestDataRetention?.Policy
+            || 'Retain';
+        const policy = TEST_DATA_RETENTION_POLICIES.find((p) => p === value);
+        if (!policy) {
+            throw new Error(
+                `Test data retention must be one of: ${TEST_DATA_RETENTION_POLICIES.join(', ')}. Got: '${value}'`);
+        }
+        return policy;
     };
 
     public static DataSources = (): DataSourceConfig[] => {
