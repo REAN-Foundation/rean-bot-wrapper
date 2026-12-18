@@ -143,11 +143,14 @@ export class TestDataCleanupService {
         { client, platformId }: BotClient,
         timeout: number
     ): Promise<Reply> => {
+        const urlPath = `${client}/users/${encodeURIComponent(platformId)}/history`;
+        const url = `${ConfigurationManager.BaseUrl()}${urlPath}`;
         try {
-            const response = await context.delete(
-                `${client}/users/${encodeURIComponent(platformId)}/history`, { timeout });
+            const response = await context.delete(urlPath, { timeout });
+            console.log(`[cleanup] DELETE ${url} -> HTTP ${response.status()}`);
             return toReply(response.status(), await response.text());
         } catch {
+            console.log(`[cleanup] DELETE ${url} -> no response`);
             return { kind: 'retry', remark: 'No response' };
         }
     };
