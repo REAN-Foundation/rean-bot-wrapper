@@ -3,6 +3,14 @@ name: Playwright UAT Tests
 
 on:
   workflow_dispatch:
+    inputs:
+      test_data_retention:
+        description: Keep or delete test data after the run
+        type: choice
+        options:
+          - Retain
+          - Delete
+        default: Retain
 
   schedule:
     # Daily at 10:00 PM UTC (3:30 AM IST)
@@ -10,6 +18,10 @@ on:
 
 permissions:
   contents: read
+
+concurrency:
+  group: playwright-uat-tests
+  cancel-in-progress: false
 
 jobs:
   Playwright-UAT-Tests:
@@ -37,6 +49,7 @@ jobs:
       TEST_API_KEY: ${{ secrets.TEST_API_KEY }}
       TEST_PLATFORM_ID: ${{ secrets.TEST_PLATFORM_ID }}
       TEST_WORKERS: ${{ vars.TEST_WORKERS || 4 }}
+      TEST_DATA_RETENTION: ${{ inputs.test_data_retention || vars.TEST_DATA_RETENTION }}
       OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
       CI: true
 
