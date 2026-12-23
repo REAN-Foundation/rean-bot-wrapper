@@ -25,8 +25,6 @@ export class ChatBotController {
 
     logger: Logger;
 
-    private _platformMessageService :  platformServiceInterface ;
-
     constructor(@inject(delay(() => WhatsappMetaMessageService))
         public whatsappNewMessageService?: WhatsappMetaMessageService,
         @inject(ClientEnvironmentProviderService) private environmentProviderService?: ClientEnvironmentProviderService,
@@ -115,7 +113,7 @@ export class ChatBotController {
                 messageChannel = "telegram";
             }
 
-            this._platformMessageService = await request.container.resolve(messageChannel);
+            const platformMessageService: platformServiceInterface = request.container.resolve(messageChannel);
             const response_format: Iresponse = commonResponseMessageFormat();
 
             const event: WorkflowEvent = requestBody;
@@ -298,9 +296,9 @@ export class ChatBotController {
             }
 
             console.log("PAYLOAD", JSON.stringify(payload, null, 2));
-            const res = await this._platformMessageService.SendMediaMessage(response_format, payload);
+            const res = await platformMessageService.SendMediaMessage(response_format, payload);
             if (res) {
-                const channelMessageId = await this._platformMessageService.getMessageIdFromResponse(res);
+                const channelMessageId = await platformMessageService.getMessageIdFromResponse(res);
 
                 const chatMessageObj = {
                     chatSessionID  : null,

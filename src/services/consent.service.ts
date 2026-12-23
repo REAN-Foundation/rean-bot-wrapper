@@ -25,8 +25,6 @@ import { MAX_TELEGRAM_BUTTONS, MAX_WHATSAPP_BUTTONS } from '../domain.types/user
 @scoped(Lifecycle.ContainerScoped)
 export class ConsentService {
 
-    private _platformMessageService?: platformServiceInterface;
-
     constructor(
         @inject(ClientEnvironmentProviderService) private clientEnvironment?: ClientEnvironmentProviderService,
         @inject(ErrorHandler) private errorHandler?: ErrorHandler,
@@ -45,7 +43,7 @@ export class ConsentService {
             {
                 sourceChannel = "telegram";
             }
-            this._platformMessageService = eventObj.container.resolve(sourceChannel);
+            const platformMessageService: platformServiceInterface = eventObj.container.resolve(sourceChannel);
             const EnvironmentProviderService = eventObj.container.resolve(ClientEnvironmentProviderService);
             const results = await this.registrationService.getPatientUserId(sourceChannel, userPlatformId, platformUserName);
             await this.registrationService.wrapperRegistration(this.entityManagerProvider,userPlatformId, platformUserName,sourceChannel,results.patientUserId);
@@ -55,10 +53,10 @@ export class ConsentService {
             const careplanSettings = await EnvironmentProviderService.getClientEnvironmentVariable("CareplanEnrollmentSettings");
             const careplanEnrollmentRequired = careplanSettings.Value.IsEnabled;
             if (additionalInfoRequired){
-                this.triggerAdditionalInfoIntent(sourceChannel,eventObj,userPlatformId,EnvironmentProviderService);
+                this.triggerAdditionalInfoIntent(sourceChannel,eventObj,userPlatformId,EnvironmentProviderService,platformMessageService);
             }
             if (careplanEnrollmentRequired) {
-                this.triggerCareplanEnrollmentIntent(sourceChannel,eventObj,userPlatformId,EnvironmentProviderService);
+                this.triggerCareplanEnrollmentIntent(sourceChannel,eventObj,userPlatformId,EnvironmentProviderService,platformMessageService);
             }
         } catch (error) {
             Logger.instance()
@@ -66,7 +64,7 @@ export class ConsentService {
         }
     }
 
-    async triggerCareplanEnrollmentIntent(sourceChannel,eventObj,userPlatformId,EnvironmentProviderService){
+    async triggerCareplanEnrollmentIntent(sourceChannel,eventObj,userPlatformId,EnvironmentProviderService,platformMessageService: platformServiceInterface){
         try {
             console.log("CareplanEnrollment");
             const languageCode = eventObj.body.queryResult.languageCode;
@@ -85,14 +83,14 @@ export class ConsentService {
                 payload = await sendTelegramButtonService(buttonArray);
                 messageType = "inline_keyboard";
             }
-            this.sendCustomMessage(this._platformMessageService,careplanEnrollmentMessage, messageType, userPlatformId ,payload);
+            this.sendCustomMessage(platformMessageService,careplanEnrollmentMessage, messageType, userPlatformId ,payload);
         }
         catch (error) {
             console.log("While triggering additional info intent", error);
         }
     }
 
-    async triggerAdditionalInfoIntent(sourceChannel,eventObj,userPlatformId,EnvironmentProviderService){
+    async triggerAdditionalInfoIntent(sourceChannel,eventObj,userPlatformId,EnvironmentProviderService,platformMessageService: platformServiceInterface){
         try {
             console.log("additional info intent is called");
             const languageCode = eventObj.body.queryResult.languageCode;
@@ -115,7 +113,7 @@ export class ConsentService {
                 messageType = "inline_keyboard";
             }
             const message = `Do you have ${RequiredAdditionalValuesString}?`;
-            this.sendCustomMessage(this._platformMessageService,message, messageType, userPlatformId ,payload);
+            this.sendCustomMessage(platformMessageService,message, messageType, userPlatformId ,payload);
         }
         catch (error) {
             console.log("While triggering additional info intent", error);
@@ -183,8 +181,8 @@ export class ConsentService {
 
             // const entityManagerProvider = req.container.resolve(EntityManagerProvider);
 
-            this._platformMessageService = req.container.resolve(req.params.channel);
-            this._platformMessageService.res = res;
+            const platformMessageService: platformServiceInterface = req.container.resolve(req.params.channel);
+            platformMessageService.res = res;
 
             let payload = null;
 
@@ -234,7 +232,7 @@ export class ConsentService {
                 }
 
                 this.sendCustomMessage(
-                    this._platformMessageService,
+                    platformMessageService,
                     message,
                     messageType,
                     userId,
@@ -266,7 +264,7 @@ export class ConsentService {
                 const messageType = "text";
 
                 this.sendCustomMessage(
-                    this._platformMessageService,
+                    platformMessageService,
                     message,
                     messageType,
                     userId,
@@ -312,7 +310,7 @@ export class ConsentService {
             }
 
             this.sendCustomMessage(
-                this._platformMessageService,
+                platformMessageService,
                 message,
                 messageType,
                 userId,
@@ -330,7 +328,7 @@ export class ConsentService {
             const clientEnvironmentProviderService = await req.container.resolve(ClientEnvironmentProviderService);
             const clientName = await clientEnvironmentProviderService.getClientEnvironmentVariable("Name");
 
-            this._platformMessageService = req.container.resolve(req.params.channel);
+            const platformMessageService: platformServiceInterface = req.container.resolve(req.params.channel);
             const consentMessages: ConsentMessageWithLanguage[] = await TenantSettingService.getConsentSetting(
                 clientName,
                 process.env.REANCARE_API_KEY,
@@ -358,7 +356,7 @@ export class ConsentService {
                 payload = await sendTelegramButtonService(buttonArray.slice(0, MAX_TELEGRAM_BUTTONS));
             }
 
-            this.sendCustomMessage(this._platformMessageService, message, messageType, userId, payload);
+            this.sendCustomMessage(platformMessageService, message, messageType, userId, payload);
         } catch (error) {
             console.log("Error in sendLanguageSelectionMessage", error);
         }

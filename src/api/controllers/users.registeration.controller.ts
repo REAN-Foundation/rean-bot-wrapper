@@ -21,13 +21,9 @@ export class UserRegistrationController{
 
     private _validator = new UserDetailsValidator();
 
-    private _platformMessageService?: platformServiceInterface;
-
     constructor(
         @inject(ResponseHandler) private responseHandler?: ResponseHandler,
         @inject(ErrorHandler) private errorHandler?: ErrorHandler,
-        @inject(Registration) private registrationService?: Registration,
-        @inject(careplanEnrollment) private careplanEnrollmentService?: careplanEnrollment,
         @inject(ClientEnvironmentProviderService) private clientEnvironmentProviderService?: ClientEnvironmentProviderService
 
     ) {
@@ -40,7 +36,8 @@ export class UserRegistrationController{
             const userDetails: UserDetailsDomainModel = await this._validator.validateUserDetails(request);
             const authenticationKey = request.headers['x-api-key'];
             const entityManagerProvider = request.container.resolve(EntityManagerProvider);
-            const result = await this.registrationService.getPatientUserId(
+            const registrationService: Registration = request.container.resolve(Registration);
+            const result = await registrationService.getPatientUserId(
                 userDetails.platform,
                 userDetails.phoneNumber,
                 userDetails.userName,
@@ -48,7 +45,7 @@ export class UserRegistrationController{
                 authenticationKey
             );
             if (result.statusCode === 200) {
-                await this.registrationService.wrapperRegistration(
+                await registrationService.wrapperRegistration(
                     entityManagerProvider,
                     userDetails.phoneNumber,
                     userDetails.userName,
@@ -191,19 +188,19 @@ export class UserRegistrationController{
 
     enrollToCareplan = async(request, response)=>{
         try {
-            this.registrationService = request.container.resolve(Registration);
-            this.careplanEnrollmentService = request.container.resolve(careplanEnrollment);
+            const registrationService: Registration = request.container.resolve(Registration);
+            const careplanEnrollmentService: careplanEnrollment = request.container.resolve(careplanEnrollment);
             const entityManagerProvider = request.container.resolve(EntityManagerProvider);
             const userDetails: UserDetailsDomainModel = await this._validator.validateUserDetails(request);
             const authenticationKey = request.headers['x-api-key'];
-            const result = await this.registrationService.getPatientUserId(
+            const result = await registrationService.getPatientUserId(
                 userDetails.platform,
                 userDetails.phoneNumber,
                 userDetails.userName,
                 null,
                 authenticationKey
             );
-            await this.registrationService.wrapperRegistration(
+            await registrationService.wrapperRegistration(
                 entityManagerProvider,
                 userDetails.phoneNumber,
                 userDetails.userName,
@@ -212,7 +209,7 @@ export class UserRegistrationController{
             );
             const enrollmentDetails : CareplanEnrollmentDomainModel = await this._validator.validateCareplanEnrollmentDetails(request);
             const dayOffSet = await this.calculateOffset(enrollmentDetails.lmpstr);
-            await this.careplanEnrollmentService.carePlanEnrollment(
+            await careplanEnrollmentService.carePlanEnrollment(
                 result.patientUserId,
                 authenticationKey,
                 dayOffSet,
@@ -248,18 +245,18 @@ export class UserRegistrationController{
 
     unenrollFromCareplan = async(request, response)=>{
         try {
-            this.registrationService = request.container.resolve(Registration);
-            this.careplanEnrollmentService = request.container.resolve(careplanEnrollment);
+            const registrationService: Registration = request.container.resolve(Registration);
+            const careplanEnrollmentService: careplanEnrollment = request.container.resolve(careplanEnrollment);
             const userDetails: UserDetailsDomainModel = await this._validator.validateUserDetails(request);
             const authenticationKey = request.headers['x-api-key'];
-            const result = await this.registrationService.getPatientUserId(
+            const result = await registrationService.getPatientUserId(
                 userDetails.platform,
                 userDetails.phoneNumber,
                 userDetails.userName,null,
                 authenticationKey
             );
 
-            await this.careplanEnrollmentService.careplanUnEnrollement(result.patientUserId,authenticationKey);
+            await careplanEnrollmentService.careplanUnEnrollement(result.patientUserId,authenticationKey);
             this.responseHandler.sendSuccessResponse(response, 200, 'Unenrolled Successfully', "");
 
         }
@@ -279,13 +276,13 @@ export class UserRegistrationController{
                 templateName       : JSON.parse(WelcomeMessageTemplateNameJson)[userDetails.languageCode],
                 languageForSession : userDetails.languageCode,
             };
-            this._platformMessageService = request.container.resolve(userDetails.platform);
+            const platformMessageService: platformServiceInterface = request.container.resolve(userDetails.platform);
             const response_format: Iresponse = commonResponseMessageFormat();
             response_format.platform = userDetails.platform;
             response_format.sessionId = userDetails.phoneNumber;
             response_format.messageText = JSON.parse(WelcomeMessageTemplateNameJson)[userDetails.languageCode];
             response_format.message_type = "template";
-            await this._platformMessageService.SendMediaMessage(response_format, payload);
+            await platformMessageService.SendMediaMessage(response_format, payload);
         } catch (error) {
             this.errorHandler.handleControllerError(error, response, request);
         }

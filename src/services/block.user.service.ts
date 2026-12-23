@@ -14,8 +14,6 @@ import { SystemGeneratedMessagesService } from "./system.generated.message.servi
 @scoped(Lifecycle.ContainerScoped)
 export class BlockUserService {
 
-    private _platformMessageService?: platformServiceInterface;
-
     constructor(
         @inject(EntityManagerProvider) private entityManagerProvider?: EntityManagerProvider,
         @inject(ClientEnvironmentProviderService) private clientEnvironment?: ClientEnvironmentProviderService
@@ -97,8 +95,8 @@ export class BlockUserService {
     async handleBlockMessage(req, userPlatformId: string, res) {
         try {
 
-            this._platformMessageService = req.container.resolve(req.params.channel);
-            this._platformMessageService.res = res;
+            const platformMessageService: platformServiceInterface = req.container.resolve(req.params.channel);
+            platformMessageService.res = res;
             const systemGeneratedMessages = req.container.resolve(SystemGeneratedMessagesService);
             let message = await systemGeneratedMessages.getMessage("BLOCK_MESSAGE");
             if (!message) {
@@ -111,7 +109,7 @@ export class BlockUserService {
             response_format.messageText = message;
             response_format.message_type = "text";
 
-            this._platformMessageService.SendMediaMessage(response_format, null);
+            platformMessageService.SendMediaMessage(response_format, null);
 
         } catch (error) {
             Logger.instance().log_error(error.message, 500, "Block message send error");
