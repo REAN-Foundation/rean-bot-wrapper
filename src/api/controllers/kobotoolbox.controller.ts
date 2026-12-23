@@ -12,12 +12,9 @@ import { Iresponse } from '../../refactor/interface/message.interface';
 @scoped(Lifecycle.ContainerScoped)
 export class kobotoolboxController{
 
-    private _platformMessageService?: platformServiceInterface;
-
     constructor(
         @inject(ResponseHandler) private responseHandler?: ResponseHandler,
-        @inject(AwsS3manager) private awss3manager?: AwsS3manager,
-        @inject(Registration) private registrationService?: Registration
+        @inject(AwsS3manager) private awss3manager?: AwsS3manager
     ) {
 
     }
@@ -49,9 +46,9 @@ export class kobotoolboxController{
 
     async registerUser(req,UD){
         const entityManagerProvider = req.container.resolve(EntityManagerProvider);
-        this.registrationService = req.container.resolve(Registration);
-        const result = await this.registrationService.getPatientUserId(UD.platform,UD.phoneNumber,UD.userName);
-        await this.registrationService.wrapperRegistration(
+        const registrationService: Registration = req.container.resolve(Registration);
+        const result = await registrationService.getPatientUserId(UD.platform,UD.phoneNumber,UD.userName);
+        await registrationService.wrapperRegistration(
             entityManagerProvider,
             UD.phoneNumber,
             UD.userName,
@@ -69,13 +66,13 @@ export class kobotoolboxController{
                 templateName       : JSON.parse(WelcomeMessageTemplateNameJson)["en"],
                 languageForSession : "en",
             };
-            this._platformMessageService = request.container.resolve(UD.platform);
+            const platformMessageService: platformServiceInterface = request.container.resolve(UD.platform);
             const response_format: Iresponse = commonResponseMessageFormat();
             response_format.platform = UD.platform;
             response_format.sessionId = UD.phoneNumber;
             response_format.messageText = JSON.parse(WelcomeMessageTemplateNameJson)[UD.languageCode];
             response_format.message_type = "template";
-            await this._platformMessageService.SendMediaMessage(response_format, payload);
+            await platformMessageService.SendMediaMessage(response_format, payload);
         } catch (error) {
             console.log("error while sending first welcome message",error);
         }

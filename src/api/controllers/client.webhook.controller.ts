@@ -28,16 +28,11 @@ import { BlockUserService } from '../../services/block.user.service';
 @scoped(Lifecycle.ContainerScoped)
 export class ClientWebhookController {
 
-    private _clientAuthenticatorService?: clientAuthenticator;
-
-    private _platformMessageService?: platformServiceInterface;
-
     constructor(
         @inject(ResponseHandler) private responseHandler?: ResponseHandler,
         @inject(ErrorHandler) private errorHandler?: ErrorHandler,
         @inject(EntityManagerProvider) private entityManagerProvider?: EntityManagerProvider,
         @inject(ConsentService) private consentService?: ConsentService,
-        @inject(Registration) private registrationService?: Registration,
         @inject(ClientEnvironmentProviderService) private clientEnvironmentProviderService?: ClientEnvironmentProviderService,
         @inject(BlockUserService) private blockUserService?: BlockUserService
     ) {
@@ -50,9 +45,9 @@ export class ClientWebhookController {
 
     sendMessage = async (req, res) => {
         try {
-            this._platformMessageService = req.container.resolve(req.params.channel);
+            const platformMessageService: platformServiceInterface = req.container.resolve(req.params.channel);
             req.body["channel"] = req.params.channel;
-            const response = await this._platformMessageService.sendManualMesage(req.body);
+            const response = await platformMessageService.sendManualMesage(req.body);
             if (response.statusCode === 200 ||
                 response.message_id !== undefined ||
                 response.status === 200) {
@@ -166,12 +161,12 @@ export class ClientWebhookController {
             const entityManagerProvider = req.container.resolve(EntityManagerProvider);
             const chatMessageRepository = (await entityManagerProvider.getEntityManager(clientEnvironmentProviderService,clientName)).getRepository(ChatMessage);
             const messageStatusRepostiory = (await entityManagerProvider.getEntityManager(clientEnvironmentProviderService, clientName)).getRepository(MessageStatus);
-            this._clientAuthenticatorService = req.container.resolve(req.params.channel + '.authenticator');
-            await this._clientAuthenticatorService.authenticate(req,res);
+            const clientAuthenticatorService: clientAuthenticator = req.container.resolve(req.params.channel + '.authenticator');
+            await clientAuthenticatorService.authenticate(req,res);
             let userPlatformId = null;
             let platformUserName = null;
-            this._platformMessageService = req.container.resolve(req.params.channel);
-            this._platformMessageService.res = res;
+            const platformMessageService: platformServiceInterface = req.container.resolve(req.params.channel);
+            platformMessageService.res = res;
             if (req.params.channel === "telegram"){
                 [userPlatformId ,platformUserName] = await this.getTelegramUserID(req.body);
             }
@@ -198,10 +193,10 @@ export class ClientWebhookController {
                 const [firstTimeUser,patientUSerId ]  = await this.checkFirstTimeUser(req, userPlatformId);
                 if (consentRequirement && req.params.channel === "telegram"){
                     console.log("Processing the consent message for telegram");
-                    await this.handleConsentMessage(req, res,req.body,"inline_keyboard",req.params.channel,firstTimeUser );
+                    await this.handleConsentMessage(req, res,req.body,"inline_keyboard",req.params.channel,firstTimeUser, platformMessageService);
                 }
                 else if (req.params.channel === "api"){
-                    const response = await this._platformMessageService.handleMessage(req.body, req.params.channel);
+                    const response = await platformMessageService.handleMessage(req.body, req.params.channel);
                     return res.status(200).send(response);
                 }
                 else {
@@ -212,7 +207,8 @@ export class ClientWebhookController {
                         entityManagerProvider,
                         userPlatformId,
                         platformUserName,
-                        req.body);
+                        req.body,
+                        platformMessageService);
                 }
             }
         }
@@ -230,21 +226,23 @@ export class ClientWebhookController {
         entityManagerProvider,
         userPlatformId,
         platformUserName,
-        reqVariable) {
+        reqVariable,
+        platformMessageService: platformServiceInterface) {
         try {
-            this.registrationService = await req.container.resolve(Registration);
+            const registrationService: Registration = req.container.resolve(Registration);
             const validChannels = ["telegram","Telegram","whatsappMeta","whatsappWati","Whatsapp","REAN_SUPPORT","SNEHA_SUPPORT"];
             if (validChannels.includes(req.params.channel) && (firstTimeUser || !patientUserId)) {
-                const results = await this.registrationService.getPatientUserId(req.params.channel, userPlatformId, platformUserName);
-                await this.registrationService.wrapperRegistration(entityManagerProvider,userPlatformId, platformUserName,req.params.channel,results.patientUserId);
+                const results = await registrationService.getPatientUserId(req.params.channel, userPlatformId, platformUserName);
+                await registrationService.wrapperRegistration(entityManagerProvider,userPlatformId, platformUserName,req.params.channel,results.patientUserId);
             }
-            await this._platformMessageService.handleMessage(reqVariable, req.params.channel);
+            await platformMessageService.handleMessage(reqVariable, req.params.channel);
         } catch (error) {
             console.log("[WebhookController] Error in handelRequestWithoutConsent:", error);
         }
     }
 
-    private async handleConsentMessage(req: any, res: any, handleReqVariable, buttonKeyName, channel, firstTimeUser) {
+    private async handleConsentMessage(req: any, res: any, handleReqVariable, buttonKeyName, channel, firstTimeUser,
+        platformMessageService: platformServiceInterface) {
         try {
             const clientEnvironmentProviderService = await req.container.resolve(ClientEnvironmentProviderService);
             const clientName = await  clientEnvironmentProviderService.getClientEnvironmentVariable("Name");
@@ -280,7 +278,7 @@ export class ClientWebhookController {
                     this.consentService.handleConsentRequest(req, userId, consentReply, languageCode, consentRepository, res, buttonKeyName);
                 }
                 else {
-                    this._platformMessageService.handleMessage(handleReqVariable, req.params.channel);
+                    platformMessageService.handleMessage(handleReqVariable, req.params.channel);
                 }
             }
         } catch (error) {
@@ -388,10 +386,10 @@ export class ClientWebhookController {
             const clientName = await clientEnvironmentProviderService.getClientEnvironmentVariable("Name");
             const chatMessageRepository = (await entityManagerProvider.getEntityManager(clientEnvironmentProviderService,clientName)).getRepository(ChatMessage);
             const messageStatusRepository = (await entityManagerProvider.getEntityManager(clientEnvironmentProviderService, clientName)).getRepository(MessageStatus);
-            this._clientAuthenticatorService = req.container.resolve(req.params.channel + '.authenticator');
-            await this._clientAuthenticatorService.authenticate(req,res);
+            const clientAuthenticatorService: clientAuthenticator = req.container.resolve(req.params.channel + '.authenticator');
+            await clientAuthenticatorService.authenticate(req,res);
             const statuses = req.body.entry[0].changes[0].value.statuses;
-            this._platformMessageService = req.container.resolve(req.params.channel);
+            const platformMessageService: platformServiceInterface = req.container.resolve(req.params.channel);
             const consentActivation = await TenantSettingService.isConsentEnabled(
                 clientName,
                 this.apiKey,
@@ -428,10 +426,10 @@ export class ClientWebhookController {
                 const [firstTimeUser ,ehrSystemCode ]  = await this.checkFirstTimeUser(req, userPlatformId);
                 if (consentActivation &&  req.params.channel === "whatsappMeta"){
                     console.log("Processing the consent message for whatsapp");
-                    await this.handleConsentMessage(req, res,req.body.entry[0].changes[0].value, "interactivebuttons", req.params.channel,firstTimeUser);
+                    await this.handleConsentMessage(req, res,req.body.entry[0].changes[0].value, "interactivebuttons", req.params.channel,firstTimeUser, platformMessageService);
                 }
                 else {
-                    this.handelRequestWithoutConsent(firstTimeUser,ehrSystemCode,req,entityManagerProvider,userPlatformId, platformUserName, req.body.entry[0].changes[0].value);
+                    this.handelRequestWithoutConsent(firstTimeUser,ehrSystemCode,req,entityManagerProvider,userPlatformId, platformUserName, req.body.entry[0].changes[0].value, platformMessageService);
                 }
             }
         }
@@ -459,10 +457,10 @@ export class ClientWebhookController {
 
             } else if (req.body.statusString === "SENT" && req.body.owner === false) {
                 this.responseHandler.sendSuccessResponse(res, 200, 'Message received successfully!', "");
-                this._clientAuthenticatorService = req.container.resolve(req.params.channel + '.authenticator');
-                await this._clientAuthenticatorService.authenticate(req, res);
-                this._platformMessageService = req.container.resolve(req.params.channel);
-                this._platformMessageService.handleMessage(req.body, req.params.channel);
+                const clientAuthenticatorService: clientAuthenticator = req.container.resolve(req.params.channel + '.authenticator');
+                await clientAuthenticatorService.authenticate(req, res);
+                const platformMessageService: platformServiceInterface = req.container.resolve(req.params.channel);
+                platformMessageService.handleMessage(req.body, req.params.channel);
             } else {
 
                 // Logs have been added to track the status will be removed in next release
@@ -493,8 +491,8 @@ export class ClientWebhookController {
             else {
                 // eslint-disable-next-line max-len
                 // const response_message = "We have migrated REAN Health Guru to a new number. Click this link to chat with REAN Health Guru. Link: https://api.whatsapp.com/send/?phone=15712152682&text=Hey&app_absent=0";
-                this._platformMessageService = req.container.resolve('whatsapp');
-                this._platformMessageService.handleMessage(req.body, req.params.client);
+                const platformMessageService: platformServiceInterface = req.container.resolve('whatsapp');
+                platformMessageService.handleMessage(req.body, req.params.client);
             }
         }
         catch (error) {
